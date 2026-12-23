@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Xanh+Mono&display=swap');
-@import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap');
 
 /* Tokens taken from byotone.com: canvas #191A1E, accent #ACFFCE, General Sans body,
    a serif mono display (Montiac Mono there; Xanh Mono here) and Space Mono captions. */
@@ -7,7 +5,7 @@
   --bg:#191a1e;--accent:#acffce;--text:#fff;--dim:rgba(255,255,255,.65);--faint:rgba(255,255,255,.5);--line:rgba(255,255,255,.14);--panel:rgba(25,26,30,.6);--stress:#ff9c8a;
   --enter:16px;
   --display:'Xanh Mono','Courier New',monospace;--mono:'Space Mono',monospace;--ease:cubic-bezier(.2,.8,.2,1);
-  font-family:'General Sans',helvetica,arial,sans-serif;color:var(--text);background:var(--bg);font-synthesis:none;-webkit-font-smoothing:antialiased;
+  font-family:'General Sans',helvetica,arial,sans-serif;color:var(--text);background:var(--bg);font-synthesis:none;color-scheme:dark;-webkit-font-smoothing:antialiased;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:var(--bg);scroll-snap-type:y mandatory;overscroll-behavior-y:none}
@@ -50,7 +48,12 @@ html:not(.has-field) .field{background:radial-gradient(circle at 50% 45%,rgba(17
 main{position:relative;z-index:2}
 
 /* Intro gate */
-.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 50%,rgba(25,26,30,.75),rgba(25,26,30,.35) 60%);animation:fade-in .6s ease both}
+.gate{position:fixed;inset:0;z-index:50;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:inherit;padding:24px;background:radial-gradient(circle at 50% 50%,rgba(25,26,30,.75),rgba(25,26,30,.35) 60%);animation:fade-in .6s ease both}
+.gate[open]{display:grid;place-items:center}
+.gate::backdrop,.mobile-menu::backdrop{background:transparent}
+/* Stop scroll gestures over a modal reaching the page behind it */
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 main,.topbar,.bottombar{transition:opacity 1s var(--ease)}
 html.is-gated main,html.is-gated .topbar,html.is-gated .bottombar{opacity:0;visibility:hidden}
 .gate-inner{display:grid;justify-items:center;gap:18px;text-align:center;max-width:380px}
@@ -77,7 +80,9 @@ html.is-gated main,html.is-gated .topbar,html.is-gated .bottombar{opacity:0;visi
 .top-link:hover{color:var(--accent)}
 .menu-btn{display:none;align-items:center;gap:10px;font-weight:700}
 .mark-sm{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--accent);border-radius:50%;color:var(--accent);font-family:var(--display);font-size:15px}
-.mobile-menu{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:90px 28px 40px;background:rgba(25,26,30,.97)}
+.mobile-menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:inherit;flex-direction:column;justify-content:center;gap:28px;padding:90px 28px 40px;background:rgba(25,26,30,.97)}
+.mobile-menu[open]{display:flex}
+.menu-close{position:absolute;top:16px;right:18px;display:inline-flex;align-items:center;gap:10px;font-weight:700}
 .mobile-menu ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .mobile-menu a:not(.btn){display:flex;align-items:center;gap:14px;padding:10px 0;font-family:var(--display);font-size:24px;text-transform:uppercase;text-decoration:none}
 .mobile-menu .title-big{margin:0}
@@ -126,7 +131,8 @@ html.is-gated main,html.is-gated .topbar,html.is-gated .bottombar{opacity:0;visi
 .chips button{min-height:42px;padding:10px 16px;border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.03);font-family:var(--mono);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;transition:border-color .2s,background .2s,color .2s}
 .chips button:hover{border-color:var(--accent)}
 .chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-.reply{padding:26px 28px;max-width:560px;animation:fade-in .6s var(--ease)}
+.reply{padding:26px 28px;max-width:560px}
+.reply-in{animation:fade-in .6s var(--ease)}
 .chapter>.reply,.chapter>.demo{opacity:0;translate:0 var(--enter);transition:opacity 1.2s var(--ease) .4s,translate 1.2s var(--ease) .4s}
 .is-live>.reply,.is-live>.demo{opacity:1;translate:0 0}
 .reply .text-medium{max-width:none}
@@ -183,9 +189,39 @@ html.is-gated main,html.is-gated .topbar,html.is-gated .bottombar{opacity:0;visi
 .faq details p{padding:0 30px 20px 0;color:var(--dim);font-size:15.5px;line-height:1.55}
 
 .contact{padding-bottom:90px}
+.story{max-width:620px;margin:6px auto 26px;padding:24px 28px;text-align:left;--d:420ms}
+.story blockquote{margin:0 0 14px;font-size:19px;line-height:1.45}
+.story figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 18px;font-size:11.5px;color:var(--dim)}
+.founder{display:flex;align-items:center;gap:18px;margin:0 auto 22px;text-align:left;--d:200ms}
+.founder img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.founder .title-small{margin:0 0 4px}
+.founder .caps{font-size:11px;margin:0 0 6px}
+.contact-alt{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:6px 16px;margin-top:18px;font-size:12px}
 .site-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;margin-top:60px;color:var(--faint)}
 .site-footer a{text-decoration:none}
 .site-footer a:hover{color:var(--accent)}
+
+/* Enquiry form */
+.enquiry,.enquiry-done{width:100%;max-width:620px;margin-top:6px;text-align:left}
+.enquiry{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;padding:24px 24px 22px}
+.enquiry-done{padding:26px 28px;display:grid;gap:10px}
+.enquiry-done:focus{outline:none}
+.fld{display:grid;gap:6px;min-width:0}
+.wide-field{grid-column:1/-1}
+.fld label{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.fld input,.fld textarea{font:inherit;font-size:max(1rem,1em);min-height:48px;padding:11px 14px;color:var(--text);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.35);border-radius:10px;width:100%;transition:border-color .2s}
+.fld textarea{resize:vertical;min-height:110px}
+.fld input::placeholder{color:var(--faint)}
+.fld input:focus-visible,.fld textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.fld input:user-invalid,.fld textarea:user-invalid{border-color:var(--stress)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.enquiry-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.enquiry-foot .btn{margin:0}
+.enquiry-foot .fine{margin:0;flex:1 1 200px}
+.enquiry-foot .fine a,.enquiry-error a{color:var(--accent)}
+.btn:disabled{opacity:.6;cursor:progress}
+.enquiry-error{color:var(--stress);font-size:14px}
+@media(max-width:560px){.enquiry{grid-template-columns:1fr;padding:20px 16px}}
 
 /* Bottom status bar */
 .bottombar{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:16px 28px;pointer-events:none;font-size:11px}
@@ -204,6 +240,8 @@ html.is-gated main,html.is-gated .topbar,html.is-gated .bottombar{opacity:0;visi
 @media(max-width:1000px){
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .chapters ol{display:none}
+  /* Content fills the full width here, so the fixed meter would sit on top of it. */
+  .bottombar{display:none}
 }
 @media(max-width:760px){
   .topbar{padding:16px 18px;align-items:center}
@@ -218,9 +256,11 @@ html.is-gated main,html.is-gated .topbar,html.is-gated .bottombar{opacity:0;visi
   .cards,.steps{grid-template-columns:1fr}
   .steps li,.steps li:first-child{border-left:0;padding-left:0;border-bottom:1px solid var(--line);padding-bottom:18px}
   .checks li{grid-template-columns:1fr;gap:6px}
-  .bottombar{padding:12px 18px}
-  .bottombar>.dim{display:none}
   .hint{font-size:10.5px}
+}
+/* Finger-sized hit areas for text links that stand alone. */
+@media(pointer:coarse){
+  .card .link-caps,.contact-alt .link-caps,.founder .link-caps,.site-footer a{display:inline-flex;align-items:center;min-block-size:44px}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

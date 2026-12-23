@@ -4,7 +4,7 @@ import { resolve, join, relative } from 'node:path';
 
 const root = resolve('dist');
 assert(existsSync(root), 'Run npm run build first.');
-for (const file of ['index.html', 'sample-audit.html', 'funding.html', 'privacy.html', 'sitemap.xml', 'robots.txt', 'favicon.svg']) {
+for (const file of ['index.html', 'sample-audit.html', 'funding.html', 'privacy.html', 'sitemap.xml', 'robots.txt', 'favicon.svg', 'og.png']) {
   assert(existsSync(join(root, file)), `Missing required release file: ${file}`);
 }
 for (const file of ['launch', 'docs', 'businessplan.md', 'CashFlow&USP', '.env', '.env.local', '.git', 'node_modules']) {

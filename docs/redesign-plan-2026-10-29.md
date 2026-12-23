@@ -57,3 +57,8 @@ The user asked to make the site look like byotone.com/#intro and to open with th
 - The dust cloud morphs into a different Waveism model per chapter, each particle on its own delay over about 3 seconds: A and H ring + Sensitivity wireframe, B Lorenz attractor, C Chladni nodal lines, D radial ripple, E wormhole r(l)=√(l²+b₀²), F spiral galaxy, G metric well.
 - Reactive: particles part around the pointer and drift back; the shapes lean toward the cursor; scrolling gives the spin a nudge; hold-and-drag still disturbs the wireframe.
 - Slower and smoother: text reveals take about 1.5 s, the wireframe wobble is slower, and every motion eases in and out.
+
+## v3.2 (2026-12-22): enquiry form, funding guide and phone fixes
+**Status: built and checked locally, not deployed.** The live Netlify site still runs the older build.
+- Done: on-page enquiry form (posts to the existing Google Form), founder/phone/photo/story slots that stay hidden while empty, load meter hidden at 1000px and below, privacy text matched to the form and font providers, funding guide rechecked with FedDev Ontario added, document pages restyled to match the main site, share image.
+- To do: deploy, then send one real enquiry (the form can't see whether Google rejects an entry); add founder name, photo, phone or email, and a booking link.

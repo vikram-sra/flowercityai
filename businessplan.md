@@ -36,7 +36,7 @@ Sell worthwhile services at their full price. Funding may offset a particular cu
 
 A commercial audit is not automatically a funded DMAP. Provider eligibility and role conflicts matter. The currently linked OCI rules separate the DMAP consultant from the funded technology demonstration vendor for the same customer. TDP is currently marked closed. OJG relaunched in May 2026 but its training/provider exclusions need substantive review. Never turn these programmes into a universal discount.
 
-Maintain the dated funding register in `launch/grant-kit.html`, retain written decisions, and recheck before every funded commitment. No grant award is included in the base revenue forecast.
+Maintain the dated funding register in `launch/grant-kit.html` and the scenario analysis in `launch/grant-analysis.html`; retain written decisions and recheck before every funded commitment. A Brampton Starter Company Plus award would be founder-side funding, separate from client projects. Its published 2026/27 deadline has passed, and no grant award is included in the base revenue forecast.
 
 ## Economics and capacity
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CONTACT_URL, CONTACT_EMAIL, FOUNDER_NAME, HAS_BOOKING } from './config';
+import { CONTACT_URL, ENQUIRY_ACTION, ENQUIRY_FALLBACK_URL, ENQUIRY_FIELDS, CONTACT_EMAIL, CONTACT_PHONE, PHONE_HREF, FOUNDER_NAME, FOUNDER_PHOTO, HAS_BOOKING } from './config';
+import { STORIES } from './stories';
 
 const CHAPTERS = [
   { id: 'intro', letter: 'A', name: 'Intro' },
@@ -54,7 +55,47 @@ function Words({ text }) {
   return text.split(' ').map((word, i) => <span className="w" style={{ '--i': i }} key={i}>{word}{' '}</span>);
 }
 function ContactLink({ className = '', children = 'Book a free fit call' }) {
-  return <a className={`btn ${className}`} href={CONTACT_URL} target="_blank" rel="noopener noreferrer"><Dots/>{children}<span className="sr-only"> (opens {HAS_BOOKING ? 'booking page' : 'Google Forms'} in a new tab)</span></a>;
+  // Without a booking page the button scrolls to the on-page enquiry form instead of leaving the site.
+  if (!HAS_BOOKING) return <a className={`btn ${className}`} href={CONTACT_URL}><Dots/>{children}</a>;
+  return <a className={`btn ${className}`} href={CONTACT_URL} target="_blank" rel="noopener noreferrer"><Dots/>{children}<span className="sr-only"> (opens booking page in a new tab)</span></a>;
+}
+function EnquiryForm() {
+  const [status, setStatus] = useState('idle'); // idle | sending | sent | error
+  const notice = useRef(null);
+  const submit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    if (data.get('website')) { setStatus('sent'); return; } // honeypot: bots fill the hidden field
+    setStatus('sending');
+    const body = new URLSearchParams();
+    for (const [key, entry] of Object.entries(ENQUIRY_FIELDS)) body.set(entry, String(data.get(key) || '').trim());
+    try {
+      // Google Forms accepts the post but sends no CORS headers, so the response is opaque. A network failure still throws.
+      await fetch(ENQUIRY_ACTION, { method: 'POST', mode: 'no-cors', body });
+      form.reset();
+      setStatus('sent');
+    } catch { setStatus('error'); }
+    requestAnimationFrame(() => notice.current?.focus());
+  };
+  if (status === 'sent') return <div className="panel enquiry-done" role="status" tabIndex={-1} ref={notice}>
+    <p className="title-small accent">Thanks. We’ve got it.</p>
+    <p>We’ll read your note and reply with a suggested first step, usually within one business day. Nothing is booked until we agree a time.</p>
+  </div>;
+  return <form className="panel enquiry" onSubmit={submit} aria-labelledby="contact-title">
+    <div className="fld"><label htmlFor="enq-name">Your name</label><input id="enq-name" name="name" required autoComplete="name" enterKeyHint="next"/></div>
+    <div className="fld"><label htmlFor="enq-business">Business name</label><input id="enq-business" name="business" required autoComplete="organization" enterKeyHint="next"/></div>
+    <div className="fld"><label htmlFor="enq-email">Email</label><input id="enq-email" name="email" type="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" enterKeyHint="next"/></div>
+    <div className="fld"><label htmlFor="enq-phone">Phone</label><input id="enq-phone" name="phone" type="tel" required autoComplete="tel" inputMode="tel" enterKeyHint="next"/></div>
+    <div className="fld wide-field"><label htmlFor="enq-industry">Industry</label><input id="enq-industry" name="industry" required autoComplete="off" placeholder="e.g. trades, distribution, retail" enterKeyHint="next"/></div>
+    <div className="fld wide-field"><label htmlFor="enq-task">Biggest time-waster in your business</label><textarea id="enq-task" name="task" required rows="4" minLength="5"/></div>
+    <div className="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
+    <div className="enquiry-foot wide-field">
+      <button className="btn mint" type="submit" disabled={status === 'sending'}><Dots/>{status === 'sending' ? 'Sending…' : 'Send enquiry'}</button>
+      <p className="fine">We’ll only use these details to reply to you. <a href="/privacy.html">Privacy</a></p>
+    </div>
+    {status === 'error' && <p className="enquiry-error wide-field" role="alert" tabIndex={-1} ref={notice}>That didn’t send. Please check your connection and try again{CONTACT_EMAIL ? <>, or email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></> : <>, or <a href={ENQUIRY_FALLBACK_URL} target="_blank" rel="noopener noreferrer">use our backup form</a></>}.</p>}
+  </form>;
 }
 function Mark({ letter }) {
   return <span className="mark" aria-hidden="true">{letter}</span>;
@@ -121,6 +162,9 @@ export default function App() {
   const loadRef = useRef(null);
   const knobRef = useRef(null);
   const fieldRef = useRef(null);
+  const gateRef = useRef(null);
+  const enterRef = useRef(null);
+  const menuRef = useRef(null);
 
   // The Waveism sensitivity scene loads after first paint so the content is never blocked by WebGL.
   useEffect(() => {
@@ -148,6 +192,13 @@ export default function App() {
     });
     return () => { cancelled = true; fieldRef.current?.destroy(); };
   }, []);
+
+  // Native modal dialog: the browser makes the page inert, traps focus and handles Esc.
+  useEffect(() => {
+    if (entered) return;
+    const dialog = gateRef.current;
+    if (dialog && !dialog.open) { dialog.showModal(); enterRef.current?.focus(); }
+  }, [entered]);
 
   useEffect(() => {
     if (entered) return;
@@ -196,10 +247,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const key = (event) => { if (event.key === 'Escape') setMenuOpen(false); };
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
+    const dialog = menuRef.current;
+    if (!dialog) return;
+    // Keep state in sync when the browser closes the dialog itself (Esc, back gesture).
+    const sync = () => setMenuOpen(false);
+    dialog.addEventListener('close', sync);
+    return () => dialog.removeEventListener('close', sync);
+  }, []);
+
+  useEffect(() => {
+    const dialog = menuRef.current;
+    if (!dialog) return;
+    if (menuOpen && !dialog.open) dialog.showModal();
+    else if (!menuOpen && dialog.open) dialog.close();
   }, [menuOpen]);
 
   const current = MOODS[mood];
@@ -209,29 +269,32 @@ export default function App() {
     <a className="skip-link caps" href="#main">Skip to content</a>
     <canvas className="field" ref={canvasRef} aria-hidden="true"/>
 
-    {!entered && <div className="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    {!entered && <dialog className="gate" ref={gateRef} aria-labelledby="gate-title" onCancel={enter}>
       <div className="gate-inner">
         <span className="gate-logo"><Logo/><b>Flower City AI</b></span>
         <h2 id="gate-title" className="title-small accent">Welcome. Glad you’re here.</h2>
         <p>Friendly, practical AI help for businesses across the GTA. Give the shape a gentle push, then watch it settle.</p>
-        <button className="btn ghost" type="button" onClick={enter} autoFocus><Dots/>Come on in</button>
+        <button className="btn ghost" type="button" onClick={enter} ref={enterRef}><Dots/>Come on in</button>
         <button className="link-caps" type="button" onClick={enter}>Skip</button>
       </div>
-    </div>}
+    </dialog>}
 
     <header className="topbar">
       <a href="#intro" className="brand" aria-label="Flower City AI home"><Logo/><span>Flower City AI</span></a>
       <nav className="chapters" aria-label="Chapters">
         <ol>{CHAPTERS.map(c => <li key={c.letter}><a href={`#${c.id}`} className={active === c.letter ? 'is-active' : ''} aria-current={active === c.letter ? 'location' : undefined}><span aria-hidden="true">{c.letter}</span><span className="sr-only">{c.name}</span></a>{active === c.letter && <em className="caps" aria-hidden="true">{c.name}</em>}</li>)}</ol>
-        <a className="caps top-link" href="#about">About</a><a className="caps top-link" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">Contact<span className="sr-only"> (opens in a new tab)</span></a>
+        <a className="caps top-link" href="#about">About</a>{PHONE_HREF && <a className="caps top-link" href={PHONE_HREF}>Call</a>}<a className="caps top-link" href={CONTACT_URL} {...(HAS_BOOKING ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>Contact{HAS_BOOKING && <span className="sr-only"> (opens in a new tab)</span>}</a>
       </nav>
       <button className="menu-btn caps" type="button" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen(!menuOpen)}>Menu <span className="mark-sm" aria-hidden="true">{active}</span><span className="sr-only">, current chapter {activeName}</span></button>
     </header>
-    {menuOpen && <nav id="mobile-menu" className="mobile-menu" aria-label="Chapters">
-      <p className="title-big accent">Chapters</p>
-      <ol>{CHAPTERS.map(c => <li key={c.letter}><a href={`#${c.id}`} onClick={() => setMenuOpen(false)}><span className="mark-sm">{c.letter}</span>{c.name}</a></li>)}</ol>
+    <dialog id="mobile-menu" className="mobile-menu" ref={menuRef} aria-labelledby="menu-title">
+      <button className="menu-close caps" type="button" onClick={() => setMenuOpen(false)}>Close <span className="mark-sm" aria-hidden="true">×</span><span className="sr-only"> menu</span></button>
+      <h2 id="menu-title" className="title-big accent">Chapters</h2>
+      <nav aria-label="Chapters">
+        <ol>{CHAPTERS.map(c => <li key={c.letter}><a href={`#${c.id}`} onClick={() => setMenuOpen(false)}><span className="mark-sm">{c.letter}</span>{c.name}</a></li>)}</ol>
+      </nav>
       <ContactLink className="mint"/>
-    </nav>}
+    </dialog>
 
     <main id="main">
       <section className="hero" id="intro" data-chapter="A" ref={heroRef} aria-labelledby="hero-title">
@@ -248,6 +311,10 @@ export default function App() {
         <Mark letter="B"/>
         <h2 id="why-title" className="title-big accent" data-reveal><Words text="Where does the week go?"/></h2>
         <p className="text-medium" data-reveal>Small tasks compound. A missed follow-up becomes a lost order; a late handover, a rough shift. We take the repeat work off your team’s plate, one routine at a time.</p>
+        {STORIES.length > 0 && <figure className="panel story" data-reveal>
+          <blockquote className="text-medium">“{STORIES[0].quote}”</blockquote>
+          <figcaption className="caps"><span>{STORIES[0].who} · {STORIES[0].business}</span>{STORIES[0].result && <span className="accent">{STORIES[0].result}</span>}</figcaption>
+        </figure>}
         <a className="btn ghost" href="#team" data-reveal><Dots/>Where do we start?</a>
       </section>
 
@@ -257,9 +324,11 @@ export default function App() {
         <div className="chips" role="group" aria-label="Where your team is with AI" data-reveal>
           {Object.entries(MOODS).map(([key, item]) => <button key={key} type="button" aria-pressed={mood === key} onClick={() => setMood(key)}>{item.label}</button>)}
         </div>
-        <div className="panel reply" aria-live="polite" key={mood}>
-          <p className="text-medium">{current.say}</p>
-          <p className="caps reply-step">Where we’d start · <a href="#services">{current.step}</a></p>
+        <div className="panel reply" aria-live="polite">
+          <div className="reply-in" key={mood}>
+            <p className="text-medium">{current.say}</p>
+            <p className="caps reply-step">Where we’d start · <a href="#services">{current.step}</a></p>
+          </div>
         </div>
       </section>
 
@@ -292,13 +361,17 @@ export default function App() {
           <li><span className="caps accent">Get approval</span>We only treat funding as available after the program confirms eligibility and timing.</li>
         </ul>
         <a className="btn ghost" href="/funding.html"><Dots/>See funding routes &amp; sources</a>
-        <p className="fine">Programs we watch include OCI planning and retail support, and the Ontario Job Grant. Rules change, and funding is never guaranteed.</p>
+        <p className="fine">Programs we watch include OCI planning and retail support, the Ontario Job Grant, and FedDev Ontario for larger AI projects. Rules change, and funding is never guaranteed.</p>
       </section>
 
       <section className="chapter" id="about" data-chapter="G" aria-labelledby="about-title">
         <Mark letter="G"/>
         <h2 id="about-title" className="title-big accent" data-reveal><Words text="Local help, here for your team"/></h2>
-        <p className="text-medium" data-reveal>{FOUNDER_NAME ? `I’m ${FOUNDER_NAME}, the founder of Flower City AI. ` : 'Flower City AI is an independent consultancy based in Brampton. '}We help teams make sense of AI through patient teaching and small, useful improvements. You own your plan, and we’re always straight about what the tools can and can’t do.</p>
+        {FOUNDER_NAME && <div className="founder" data-reveal>
+          {FOUNDER_PHOTO && <img src={FOUNDER_PHOTO} alt={`${FOUNDER_NAME}, founder of Flower City AI`} width="72" height="72" loading="lazy" decoding="async"/>}
+          <div><p className="title-small">{FOUNDER_NAME}</p><p className="caps dim">Founder · Brampton, ON</p>{PHONE_HREF && <a className="link-caps" href={PHONE_HREF}>{CONTACT_PHONE}</a>}</div>
+        </div>}
+        <p className="text-medium" data-reveal>{FOUNDER_NAME ? `I’m ${FOUNDER_NAME.split(' ')[0]}, and you’ll work with me directly. ` : 'Flower City AI is an independent consultancy based in Brampton. '}We help teams make sense of AI through patient teaching and small, useful improvements. You own your plan, and we’re always straight about what the tools can and can’t do.</p>
         <div className="faq">
           <p className="caps dim faq-label">Questions</p>
           {FAQS.map(([question, answer]) => <details key={question}><summary><span>{question}</span><span className="plus" aria-hidden="true"/></summary><p>{answer}</p></details>)}
@@ -309,9 +382,8 @@ export default function App() {
         <Mark letter="H"/>
         <h2 id="contact-title" className="title-big accent" data-reveal><Words text="What’s eating your team’s week?"/></h2>
         <p className="text-medium" data-reveal>Tell us about one task. We’ll suggest a useful first step and check any funding route that might fit.</p>
-        <ContactLink className="mint"/>
-        <p className="fine">{HAS_BOOKING ? 'Pick a time on our booking page.' : 'Opens our Google enquiry form. We’ll follow up to arrange a time.'} Sending an enquiry doesn’t book an appointment.</p>
-        {CONTACT_EMAIL && <a className="link-caps" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>}
+        {HAS_BOOKING ? <><ContactLink className="mint"/><p className="fine">Pick a time on our booking page. Sending an enquiry doesn’t book an appointment.</p></> : <EnquiryForm/>}
+        {(PHONE_HREF || CONTACT_EMAIL) && <p className="contact-alt caps dim">Prefer to talk?{PHONE_HREF && <a className="link-caps" href={PHONE_HREF}>Call {CONTACT_PHONE}</a>}{CONTACT_EMAIL && <a className="link-caps" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>}</p>}
         <footer className="site-footer caps"><span>© {new Date().getFullYear()} Flower City AI · Brampton, Ontario</span><span><a href="/privacy.html">Privacy</a> · <a href="/funding.html">Funding</a></span></footer>
       </section>
     </main>

@@ -50,7 +50,7 @@ The production build includes the homepage, sample audit, funding information, p
 - `src/config.js`: public contact configuration and verified hosted form fallback.
 - `public/sample-audit.html`: explicitly fictional worked example.
 - `public/funding.html`: conditional funding approach with dated official sources.
-- `launch/`: updated offers, funding register, fit-call checklist, replies and launch checklist.
+- `launch/`: updated offers, funding register, customer/founder funding analysis, fit-call checklist, replies and launch checklist.
 - `businessplan.md`: capacity-based commercial plan.
 - `docs/first-audit-delivery-kit.md`: reusable delivery material.
 - `docs/launch-review-2026-09-24.md`: historical pre-implementation review.

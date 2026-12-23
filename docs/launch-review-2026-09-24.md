@@ -1,6 +1,6 @@
 # Flower City AI — business and website launch review
 
-Prepared 24 September 2026. Historical review of the pre-implementation project. The multi-service website and local workspace have since been implemented; see README.md for current behavior and remaining account/business setup steps. Findings below describe the original version. Current program observations are distinguished from assumptions.
+Prepared 24 September 2026. Historical review of the pre-implementation project. The multi-service website and local workspace have since been implemented; see README.md for current behavior and remaining account/business setup steps. Findings below describe the original version. Current program observations are distinguished from assumptions. For the updated funding register and scenario analysis, use `launch/grant-kit.html` and `launch/grant-analysis.html`.
 
 Your decisions: serve several types of local small businesses; start with a paid audit, then employee education, then basic automation. The company is already registered. Weekly capacity, legal entity type, delivery experience, and current customer pipeline are not yet confirmed.
 
